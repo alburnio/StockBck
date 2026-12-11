@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14202b">
+  <title>BCK Daily Stock</title>
+  <style>
+    :root {
+      --ink:#14202b;
+      --paper:#f3f4f1;
+      --card:#ffffff;
+      --line:#dcdfd9;
+      --line-strong:#c2c8c0;
+      --muted:#5b6770;
+      --accent:#0b6b63;
+      --accent-dark:#085650;
+      --accent-tint:#eef7f5;
+      --good-bg:#dff0e5; --good-ink:#1b5a33;
+      --warn-bg:#fbefcf; --warn-ink:#7a4a00;
+      --bad-bg:#fbe1dd;  --bad-ink:#8d2a1e;
+    }
+    * { box-sizing:border-box; }
+    html { -webkit-text-size-adjust:100%; }
+    body {
+      margin:0; background:var(--paper); color:var(--ink);
+      font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+      font-size:15px; line-height:1.45;
+    }
+    button, input, select { font:inherit; color:inherit; }
+    h1, h2, h3, p { margin:0; }
+    .hidden { display:none !important; }
+    .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+    :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+    /* Header */
+    .topbar { background:var(--ink); color:#fff; padding:16px; }
+    .topbar-inner { max-width:760px; margin:0 auto; }
+    .topbar h1 { font-size:18px; font-weight:700; }
+    .topbar p { margin-top:2px; font-size:13px; color:#b4c0ca; }
+
+    main { max-width:760px; margin:0 auto; padding:16px; }
+
+    /* Navigation */
+    .seg { display:flex; gap:4px; padding:4px; background:#e4e7e1; border-radius:12px; margin-bottom:18px; }
+    .seg button {
+      flex:1; border:0; background:transparent; color:var(--muted);
+      padding:10px 12px; border-radius:9px; font-weight:600; cursor:pointer; min-height:42px;
+    }
+    .seg button[aria-selected="true"] { background:var(--card); color:var(--ink); border:1px solid var(--line); }
+
+    /* Surfaces */
+    .page-title { font-size:20px; font-weight:700; }
+    .page-sub { margin-top:2px; color:var(--muted); font-size:14px; }
+    .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:14px; }
+    .panel.flush { padding:0; overflow:hidden; margin-top:0; }
+    .panel h2 { font-size:17px; font-weight:700; }
+
+    /* Forms */
+    .field { margin-top:14px; }
+    .field:first-child { margin-top:0; }
+    .field label { display:block; margin-bottom:6px; font-size:14px; font-weight:600; }
+    .hint { margin-top:6px; font-size:13px; color:var(--muted); }
+    input, select {
+      width:100%; min-height:46px; padding:10px 12px; font-size:16px;
+      background:#fff; border:1px solid var(--line-strong); border-radius:10px;
+    }
+    input:focus, select:focus { border-color:var(--accent); }
+    .two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+    /* Buttons */
+    .btn {
+      display:inline-flex; align-items:center; justify-content:center; gap:6px;
+      min-height:46px; padding:10px 18px; border-radius:10px; cursor:pointer;
+      border:1px solid var(--line-strong); background:#fff; font-weight:600;
+    }
+    .btn:hover { background:#f6f7f5; }
+    .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .btn.primary:hover { background:var(--accent-dark); }
+    .btn.block { width:100%; }
+    .btn.small { min-height:36px; padding:6px 12px; font-size:13px; }
+    .btn.danger { color:var(--bad-ink); border-color:#e5b5ae; }
+    .btn.danger:hover { background:var(--bad-bg); }
+    .btn:disabled { opacity:.55; cursor:not-allowed; }
+    .actions { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; }
+    .actions .btn.primary { flex:1; }
+
+    /* Messages */
+    .message { padding:10px 12px; border-radius:10px; font-size:14px; margin-top:12px; }
+    .message.ok  { background:var(--good-bg); color:var(--good-ink); }
+    .message.err { background:var(--bad-bg);  color:var(--bad-ink); }
+    .empty { padding:18px 4px; color:var(--muted); text-align:center; }
+
+    /* Groups & rows */
+    .group { margin-top:20px; }
+    .group-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; padding:0 2px; }
+    .group-head h3 { font-size:15px; font-weight:700; }
+    .count { font-size:13px; color:var(--muted); }
+
+    .item { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-top:1px solid var(--line); }
+    .item:first-child { border-top:0; }
+    .item.filled { box-shadow:inset 3px 0 0 var(--accent); background:var(--accent-tint); }
+    .item.invalid { box-shadow:inset 3px 0 0 var(--bad-ink); background:#fdf1ef; }
+    .item-name { font-weight:600; overflow-wrap:anywhere; }
+    .item-meta { margin-top:2px; font-size:13px; color:var(--muted); display:flex; gap:12px; flex-wrap:wrap; }
+    .qty { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+    .qty input { width:96px; text-align:right; }
+    .unit { width:34px; font-size:13px; color:var(--muted); }
+
+    /* Sticky submit bar */
+    .submitbar {
+      position:sticky; bottom:0; margin:20px -16px -16px; padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      background:rgba(243,244,241,.97); border-top:1px solid var(--line);
+    }
+    .submitbar .message { margin:0 0 10px; }
+    .progress-row { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:6px; }
+    .progress { height:4px; background:var(--line); border-radius:2px; overflow:hidden; margin-bottom:10px; }
+    .progress > i { display:block; height:100%; width:0; background:var(--accent); }
+
+    /* Admin summary */
+    .toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); border:1px solid var(--line); border-radius:12px; background:var(--card); overflow:hidden; }
+    .stats > div { padding:12px 14px; border-left:1px solid var(--line); }
+    .stats > div:first-child { border-left:0; }
+    .stats b { display:block; font-size:22px; line-height:1.2; }
+    .stats span { font-size:13px; color:var(--muted); }
+    .srow { padding:12px 14px; border-top:1px solid var(--line); }
+    .srow:first-child { border-top:0; }
+    .srow-top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .figs { display:flex; gap:28px; margin:8px 0 0; }
+    .figs dt { font-size:12px; color:var(--muted); }
+    .figs dd { margin:0; font-weight:600; }
+    .figs dd.buy { color:var(--warn-ink); }
+    .srow-foot { margin-top:6px; font-size:12px; color:var(--muted); }
+    .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:#e6e9e3; color:#3b4852; white-space:nowrap; }
+    .pill.need { background:var(--warn-bg); color:var(--warn-ink); }
+    .pill.out  { background:var(--bad-bg);  color:var(--bad-ink); }
+    .pill.good { background:var(--good-bg); color:var(--good-ink); }
+    .row-actions { display:flex; gap:8px; flex-shrink:0; }
+
+    /* Dialog */
+    dialog { border:0; border-radius:14px; padding:20px; width:min(92vw,380px); color:var(--ink); }
+    dialog::backdrop { background:rgba(20,32,43,.5); }
+    dialog p { margin-bottom:16px; }
+    dialog .actions { margin-top:0; justify-content:flex-end; }
+
+    @media (max-width:520px) {
+      main { padding:12px; }
+      .submitbar { margin:20px -12px -12px; padding-left:12px; padding-right:12px; }
+      .two { grid-template-columns:1fr; }
+      .item.admin-item { align-items:flex-start; flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>BCK Daily Stock</h1>
+    <p>Semakan stok harian dan ringkasan pembelian</p>
+  </div>
+</header>
+
+<main>
+  <div class="seg" role="tablist" aria-label="Paparan">
+    <button type="button" role="tab" id="staffTab" aria-selected="true" data-view="staff">Staf</button>
+    <button type="button" role="tab" id="adminTab" aria-selected="false" data-view="admin">Admin</button>
+  </div>
+
+  <!-- ================= STAF ================= -->
+  <section id="staffView">
+    <h2 class="page-title">Semakan stok harian</h2>
+    <p class="page-sub" id="todayLabel"></p>
+
+    <div class="panel">
+      <div class="field">
+        <label for="staffName">Nama pekerja</label>
+        <input id="staffName" autocomplete="name" placeholder="Masukkan nama anda" maxlength="80">
+      </div>
+    </div>
+
+    <div id="stockItems"><p class="empty">Memuatkan senarai barang…</p></div>
+
+    <div class="submitbar">
+      <div id="staffMessage" role="status" aria-live="polite"></div>
+      <div class="progress-row"><span id="progressText">0 / 0 diisi</span><span>Jika tiada stok, masukkan 0</span></div>
+      <div class="progress"><i id="progressBar"></i></div>
+      <button type="button" class="btn primary block" id="submitBtn">Hantar stok</button>
+    </div>
+  </section>
+
+  <!-- ================= ADMIN ================= -->
+  <section id="adminView" class="hidden">
+    <div class="panel" id="adminLogin" style="margin-top:0">
+      <h2>Log masuk admin</h2>
+      <div class="field">
+        <label for="adminPin">PIN admin</label>
+        <input id="adminPin" type="password" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN">
+      </div>
+      <div id="adminMessage" role="status" aria-live="polite"></div>
+      <div class="actions"><button type="button" class="btn primary" id="loginBtn">Log masuk</button></div>
+    </div>
+
+    <div id="adminPanel" class="hidden">
+      <div class="toolbar">
+        <div class="seg" role="tablist" aria-label="Bahagian admin" style="margin:0;flex:1">
+          <button type="button" role="tab" aria-selected="true"  data-pane="summary">Ringkasan</button>
+          <button type="button" role="tab" aria-selected="false" data-pane="items">Barang</button>
+          <button type="button" role="tab" aria-selected="false" data-pane="settings">Tetapan</button>
+        </div>
+        <button type="button" class="btn small" id="logoutBtn">Log keluar</button>
+      </div>
+
+      <!-- Ringkasan -->
+      <div id="pane-summary">
+        <div class="toolbar">
+          <h2 class="page-title">Ringkasan pembelian</h2>
+          <button type="button" class="btn small" id="copyBtn">Salin senarai beli</button>
+        </div>
+        <div id="summaryMessage" role="status" aria-live="polite"></div>
+        <div class="stats" id="stats">
+          <div><b id="statBuy">0</b><span>Perlu beli</span></div>
+          <div><b id="statOut">0</b><span>Habis stok</span></div>
+          <div><b id="statPending">0</b><span>Belum diperiksa</span></div>
+        </div>
+        <div id="summary"><p class="empty">Memuatkan ringkasan…</p></div>
+      </div>
+
+      <!-- Barang -->
+      <div id="pane-items" class="hidden">
+        <div class="panel" style="margin-top:0" id="itemFormPanel">
+          <h2 id="formTitle">Tambah barang</h2>
+          <input id="editId" type="hidden">
+          <div class="field">
+            <label for="itemName">Nama barang</label>
+            <input id="itemName" placeholder="Contoh: Chicken" maxlength="80">
+          </div>
+          <div class="field">
+            <label for="itemCategory">Kategori</label>
+            <select id="itemCategory"><option>STOCK A</option><option>STOCK B</option><option>STOCK C</option></select>
+          </div>
+          <div class="two">
+            <div class="field">
+              <label for="itemUnit">Unit</label>
+              <select id="itemUnit"><option>CTN</option><option>PAX</option><option>PCS</option></select>
+            </div>
+            <div class="field">
+              <label for="itemMinimum">Stok minimum</label>
+              <input id="itemMinimum" type="number" inputmode="decimal" min="0" step="any" value="0">
+            </div>
+          </div>
+          <div id="itemMessage" role="status" aria-live="polite"></div>
+          <div class="actions">
+            <button type="button" class="btn primary" id="saveItemBtn">Simpan barang</button>
+            <button type="button" class="btn" id="clearBtn">Kosongkan</button>
+          </div>
+        </div>
+
+        <div id="itemList"></div>
+      </div>
+
+      <!-- Tetapan -->
+      <div id="pane-settings" class="hidden">
+        <div class="panel" style="margin-top:0">
+          <h2>Tukar PIN admin</h2>
+          <div class="field">
+            <label for="oldPin">PIN semasa</label>
+            <input id="oldPin" type="password" inputmode="numeric" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="newPin">PIN baharu</label>
+            <input id="newPin" type="password" inputmode="numeric" autocomplete="off">
+            <p class="hint">6 hingga 12 digit.</p>
+          </div>
+          <div class="field">
+            <label for="confirmPin">Sahkan PIN baharu</label>
+            <input id="confirmPin" type="password" inputmode="numeric" autocomplete="off">
+          </div>
+          <div id="pinMessage" role="status" aria-live="polite"></div>
+          <div class="actions"><button type="button" class="btn primary" id="changePinBtn">Tukar PIN</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="confirmDlg" aria-labelledby="confirmText">
+  <p id="confirmText"></p>
+  <div class="actions">
+    <button type="button" class="btn" id="confirmCancel">Batal</button>
+    <button type="button" class="btn danger" id="confirmOk">Teruskan</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+
+  var CATEGORIES = ['STOCK A', 'STOCK B', 'STOCK C'];
+  var STATUS = {
+    'OUT OF STOCK': { label: 'Habis stok',  cls: 'out'  },
+    'NEED TO BUY':  { label: 'Perlu beli',  cls: 'need' },
+    'SUFFICIENT':   { label: 'Mencukupi',   cls: 'good' }
+  };
+
+  var staffItems = [];
+  var adminItems = [];
+  var summaryRows = [];
+  var adminPin = '';
+
+  /* ---------- Helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function errText(e) { return (e && e.message) ? e.message : String(e); }
+  function setMsg(id, text, type) {
+    $(id).innerHTML = text ? '<div class="message ' + (type || 'ok') + '">' + esc(text) + '</div>' : '';
+  }
+  function call(name, args, onOk, onFail) {
+    var runner = google.script.run
+      .withSuccessHandler(onOk)
+      .withFailureHandler(function (e) { onFail(errText(e)); });
+    runner[name].apply(runner, args);
+  }
+  function busy(btn, on, label) {
+    if (on) { btn.dataset.label = btn.textContent; btn.textContent = label; }
+    else if (btn.dataset.label) { btn.textContent = btn.dataset.label; }
+    btn.disabled = on;
+  }
+  function askConfirm(text, okLabel) {
+    return new Promise(function (resolve) {
+      var dlg = $('confirmDlg');
+      if (typeof dlg.showModal !== 'function') { resolve(window.confirm(text)); return; }
+      $('confirmText').textContent = text;
+      $('confirmOk').textContent = okLabel || 'Teruskan';
+      dlg.returnValue = '';
+      dlg.addEventListener('close', function () { resolve(dlg.returnValue === 'ok'); }, { once: true });
+      dlg.showModal();
+    });
+  }
+  $('confirmOk').addEventListener('click', function () { $('confirmDlg').close('ok'); });
+  $('confirmCancel').addEventListener('click', function () { $('confirmDlg').close('cancel'); });
+
+  /* ---------- Navigation ---------- */
+  function showView(view) {
+    $('staffView').classList.toggle('hidden', view !== 'staff');
+    $('adminView').classList.toggle('hidden', view !== 'admin');
+    $('staffTab').setAttribute('aria-selected', view === 'staff');
+    $('adminTab').setAttribute('aria-selected', view === 'admin');
+    if (view === 'admin' && !$('adminLogin').classList.contains('hidden')) $('adminPin').focus();
+  }
+  function showPane(name) {
+    ['summary', 'items', 'settings'].forEach(function (p) {
+      $('pane-' + p).classList.toggle('hidden', p !== name);
+    });
+    all('[data-pane]').forEach(function (b) {
+      b.setAttribute('aria-selected', b.dataset.pane === name);
+    });
+  }
+  all('[data-view]').forEach(function (b) {
+    b.addEventListener('click', function () { showView(b.dataset.view); });
+  });
+  all('[data-pane]').forEach(function (b) {
+    b.addEventListener('click', function () { showPane(b.dataset.pane); });
+  });
+
+  /* ---------- Staf ---------- */
+  function loadStaff() {
+    $('stockItems').innerHTML = '<p class="empty">Memuatkan senarai barang…</p>';
+    call('getStaffData', [], function (data) {
+      staffItems = (data && data.items) || [];
+      renderStaffItems();
+    }, function (e) {
+      $('stockItems').innerHTML =
+        '<div class="message err">' + esc(e) + '</div>' +
+        '<div class="actions"><button type="button" class="btn" id="retryBtn">Cuba lagi</button></div>';
+      $('retryBtn').addEventListener('click', loadStaff);
+      updateProgress();
+    });
+  }
+
+  function staffRowHtml(item) {
+    return '<div class="item">' +
+      '<div><div class="item-name">' + esc(item.name) + '</div>' +
+      '<div class="item-meta"><span>Minimum ' + esc(item.minimum) + ' ' + esc(item.unit) + '</span></div></div>' +
+      '<div class="qty">' +
+        '<input class="stock-input" type="number" inputmode="decimal" min="0" step="any" placeholder="0" ' +
+        'enterkeyhint="next" data-id="' + esc(item.id) + '" ' +
+        'aria-label="Baki ' + esc(item.name) + ' (' + esc(item.unit) + ')">' +
+        '<span class="unit">' + esc(item.unit) + '</span>' +
+      '</div></div>';
+  }
+
+  function renderStaffItems() {
+    var host = $('stockItems');
+    if (!staffItems.length) {
+      host.innerHTML = '<p class="empty">Belum ada barang dalam senarai. Minta admin menambah barang dahulu.</p>';
+      updateProgress();
+      return;
+    }
+    host.innerHTML = CATEGORIES.map(function (cat) {
+      var list = staffItems.filter(function (x) { return x.category === cat; });
+      if (!list.length) return '';
+      return '<section class="group"><div class="group-head"><h3>' + cat + '</h3>' +
+        '<span class="count">' + list.length + ' barang</span></div>' +
+        '<div class="panel flush">' + list.map(staffRowHtml).join('') + '</div></section>';
+    }).join('');
+    updateProgress();
+  }
+
+  function updateProgress() {
+    var inputs = all('.stock-input');
+    var filled = 0;
+    inputs.forEach(function (input) {
+      var has = input.value.trim() !== '';
+      if (has) filled++;
+      input.closest('.item').classList.toggle('filled', has);
+    });
+    $('progressText').textContent = filled + ' / ' + inputs.length + ' diisi';
+    $('progressBar').style.width = (inputs.length ? (filled / inputs.length) * 100 : 0) + '%';
+    $('submitBtn').disabled = inputs.length === 0;
+  }
+
+  $('stockItems').addEventListener('input', function (e) {
+    if (!e.target.classList.contains('stock-input')) return;
+    e.target.closest('.item').classList.remove('invalid');
+    if ($('staffMessage').firstChild) setMsg('staffMessage', '');
+    updateProgress();
+  });
+  $('stockItems').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || !e.target.classList.contains('stock-input')) return;
+    e.preventDefault();
+    var inputs = all('.stock-input');
+    var next = inputs[inputs.indexOf(e.target) + 1];
+    (next || $('submitBtn')).focus();
+  });
+
+  function submitStock() {
+    var staffName = $('staffName').value.trim();
+    var inputs = all('.stock-input');
+    if (!staffName) {
+      setMsg('staffMessage', 'Masukkan nama pekerja dahulu.', 'err');
+      $('staffName').focus();
+      return;
+    }
+    var entries = [], bad = [], badValue = false;
+    inputs.forEach(function (input) {
+      var row = input.closest('.item');
+      var raw = input.value.trim();
+      var value = Number(raw);
+      row.classList.remove('invalid');
+      if (raw === '') { bad.push(input); row.classList.add('invalid'); return; }
+      if (!isFinite(value) || value < 0) { bad.push(input); badValue = true; row.classList.add('invalid'); return; }
+      entries.push({ itemId: input.dataset.id, currentStock: value });
+    });
+    if (bad.length) {
+      setMsg('staffMessage', badValue
+        ? 'Ada kuantiti yang tidak sah. Masukkan nombor 0 atau lebih.'
+        : bad.length + ' barang belum diisi. Jika tiada stok, masukkan 0.', 'err');
+      bad[0].focus();
+      return;
+    }
+    var btn = $('submitBtn');
+    busy(btn, true, 'Menghantar…');
+    call('submitStock', [{ staffName: staffName, entries: entries }], function (res) {
+      busy(btn, false);
+      inputs.forEach(function (input) { input.value = ''; });
+      updateProgress();
+      setMsg('staffMessage', res.message + ' (' + res.count + ' barang)', 'ok');
+    }, function (e) {
+      busy(btn, false);
+      setMsg('staffMessage', e, 'err');
+    });
+  }
+  $('submitBtn').addEventListener('click', submitStock);
+
+  /* ---------- Admin: log masuk ---------- */
+  function loginAdmin() {
+    var pin = $('adminPin').value;
+    if (!pin) { setMsg('adminMessage', 'Masukkan PIN admin.', 'err'); return; }
+    var btn = $('loginBtn');
+    busy(btn, true, 'Menyemak…');
+    call('verifyAdmin', [pin], function (ok) {
+      busy(btn, false);
+      if (!ok) { setMsg('adminMessage', 'PIN tidak betul.', 'err'); $('adminPin').select(); return; }
+      adminPin = pin;
+      $('adminPin').value = '';
+      setMsg('adminMessage', '');
+      $('adminLogin').classList.add('hidden');
+      $('adminPanel').classList.remove('hidden');
+      showPane('summary');
+      loadAdmin();
+    }, function (e) {
+      busy(btn, false);
+      setMsg('adminMessage', e, 'err');
+    });
+  }
+  function logoutAdmin() {
+    adminPin = '';
+    adminItems = [];
+    summaryRows = [];
+    clearItemForm();
+    ['oldPin', 'newPin', 'confirmPin'].forEach(function (id) { $(id).value = ''; });
+    ['pinMessage', 'itemMessage', 'summaryMessage'].forEach(function (id) { setMsg(id, ''); });
+    $('adminPanel').classList.add('hidden');
+    $('adminLogin').classList.remove('hidden');
+  }
+  $('loginBtn').addEventListener('click', loginAdmin);
+  $('adminPin').addEventListener('keydown', function (e) { if (e.key === 'Enter') loginAdmin(); });
+  $('logoutBtn').addEventListener('click', logoutAdmin);
+
+  function loadAdmin() {
+    call('getAdminData', [adminPin], function (data) {
+      adminItems = (data && data.items) || [];
+      summaryRows = (data && data.summary) || [];
+      renderSummary();
+      renderItemList();
+    }, function (e) {
+      setMsg('summaryMessage', e, 'err');
+    });
+  }
+
+  /* ---------- Admin: ringkasan ---------- */
+  function statusInfo(x) {
+    if (x.current === null) return { label: 'Belum diperiksa', cls: '' };
+    return STATUS[x.status] || { label: x.status || '', cls: '' };
+  }
+
+  function renderSummary() {
+    var rows = summaryRows;
+    $('statBuy').textContent     = rows.filter(function (x) { return x.status === 'NEED TO BUY'; }).length;
+    $('statOut').textContent     = rows.filter(function (x) { return x.status === 'OUT OF STOCK'; }).length;
+    $('statPending').textContent = rows.filter(function (x) { return x.current === null; }).length;
+
+    $('summary').innerHTML = CATEGORIES.map(function (cat) {
+      var list = rows.filter(function (x) { return x.category === cat; });
+      var body;
+      if (!list.length) {
+        body = '<p class="empty">Tiada barang.</p>';
+      } else {
+        body = '<div class="panel flush">' + list.map(function (x) {
+          var st = statusInfo(x);
+          var checked = x.current !== null;
+          var needs = checked && Number(x.purchase) > 0;
+          return '<div class="srow">' +
+            '<div class="srow-top"><div class="item-name">' + esc(x.name) + '</div>' +
+            '<span class="pill ' + st.cls + '">' + esc(st.label) + '</span></div>' +
+            (checked
+              ? '<dl class="figs"><div><dt>Baki</dt><dd>' + esc(x.current) + ' ' + esc(x.unit) + '</dd></div>' +
+                '<div><dt>Perlu beli</dt><dd class="' + (needs ? 'buy' : '') + '">' +
+                (x.purchase === null ? '—' : esc(x.purchase) + ' ' + esc(x.unit)) + '</dd></div></dl>'
+              : '') +
+            (x.staff ? '<div class="srow-foot">Diisi oleh ' + esc(x.staff) + (x.date ? ', ' + esc(x.date) : '') + '</div>' : '') +
+            '</div>';
+        }).join('') + '</div>';
+      }
+      return '<section class="group"><div class="group-head"><h3>' + cat + '</h3></div>' + body + '</section>';
+    }).join('');
+  }
+
+  function buildPurchaseText() {
+    var today = new Date().toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' });
+    var lines = ['Senarai beli – ' + today];
+    var any = false;
+    CATEGORIES.forEach(function (cat) {
+      var list = summaryRows.filter(function (x) { return x.category === cat && x.current !== null && Number(x.purchase) > 0; });
+      if (!list.length) return;
+      any = true;
+      lines.push('', cat);
+      list.forEach(function (x) { lines.push('- ' + x.name + ': ' + x.purchase + ' ' + x.unit); });
+    });
+    return any ? lines.join('\n') : '';
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy') ? resolve() : reject(); } catch (err) { reject(err); }
+      document.body.removeChild(ta);
+    });
+  }
+  $('copyBtn').addEventListener('click', function () {
+    var text = buildPurchaseText();
+    if (!text) { setMsg('summaryMessage', 'Tiada barang yang perlu dibeli buat masa ini.', 'ok'); return; }
+    copyText(text).then(function () {
+      setMsg('summaryMessage', 'Senarai beli telah disalin.', 'ok');
+    }, function () {
+      setMsg('summaryMessage', 'Tidak dapat menyalin. Cuba semula.', 'err');
+    });
+  });
+
+  /* ---------- Admin: barang ---------- */
+  function renderItemList() {
+    var host = $('itemList');
+    if (!adminItems.length) { host.innerHTML = '<p class="empty">Belum ada barang.</p>'; return; }
+    host.innerHTML = CATEGORIES.map(function (cat) {
+      var list = adminItems.filter(function (x) { return x.category === cat; });
+      if (!list.length) return '';
+      return '<section class="group"><div class="group-head"><h3>' + cat + '</h3>' +
+        '<span class="count">' + list.length + ' barang</span></div><div class="panel flush">' +
+        list.map(function (x) {
+          return '<div class="item admin-item"><div><div class="item-name">' + esc(x.name) + '</div>' +
+            '<div class="item-meta"><span>Unit ' + esc(x.unit) + '</span><span>Minimum ' + esc(x.minimum) + '</span></div></div>' +
+            '<div class="row-actions">' +
+            '<button type="button" class="btn small" data-act="edit" data-id="' + esc(x.id) + '">Sunting</button>' +
+            '<button type="button" class="btn small danger" data-act="remove" data-id="' + esc(x.id) + '">Nyahaktif</button>' +
+            '</div></div>';
+        }).join('') + '</div></section>';
+    }).join('');
+  }
+  $('itemList').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    if (btn.dataset.act === 'edit') editItem(btn.dataset.id);
+    else removeItem(btn.dataset.id);
+  });
+
+  function editItem(id) {
+    var x = adminItems.filter(function (v) { return v.id === id; })[0];
+    if (!x) return;
+    $('editId').value = x.id;
+    $('itemCategory').value = x.category;
+    $('itemName').value = x.name;
+    $('itemUnit').value = x.unit;
+    $('itemMinimum').value = x.minimum;
+    $('formTitle').textContent = 'Sunting barang';
+    $('clearBtn').textContent = 'Batal sunting';
+    setMsg('itemMessage', '');
+    $('itemFormPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('itemName').focus({ preventScroll: true });
+  }
+  function clearItemForm() {
+    $('editId').value = '';
+    $('itemName').value = '';
+    $('itemMinimum').value = '0';
+    $('formTitle').textContent = 'Tambah barang';
+    $('clearBtn').textContent = 'Kosongkan';
+  }
+  $('clearBtn').addEventListener('click', function () { clearItemForm(); setMsg('itemMessage', ''); });
+
+  function saveItem() {
+    var name = $('itemName').value.trim();
+    var minimum = $('itemMinimum').value;
+    if (!name) { setMsg('itemMessage', 'Masukkan nama barang.', 'err'); $('itemName').focus(); return; }
+    if (minimum === '' || !isFinite(Number(minimum)) || Number(minimum) < 0) {
+      setMsg('itemMessage', 'Stok minimum mestilah nombor 0 atau lebih.', 'err');
+      $('itemMinimum').focus();
+      return;
+    }
+    var item = {
+      id: $('editId').value,
+      category: $('itemCategory').value,
+      name: name,
+      unit: $('itemUnit').value,
+      minimum: minimum
+    };
+    var btn = $('saveItemBtn');
+    busy(btn, true, 'Menyimpan…');
+    call('saveItem', [item, adminPin], function (text) {
+      busy(btn, false);
+      clearItemForm();
+      setMsg('itemMessage', text, 'ok');
+      loadAdmin();
+      loadStaff();
+    }, function (e) {
+      busy(btn, false);
+      setMsg('itemMessage', e, 'err');
+    });
+  }
+  $('saveItemBtn').addEventListener('click', saveItem);
+
+  function removeItem(id) {
+    askConfirm('Nyahaktifkan barang ini? Rekod sejarah tidak akan dipadam.', 'Nyahaktif').then(function (yes) {
+      if (!yes) return;
+      call('deactivateItem', [id, adminPin], function (text) {
+        setMsg('itemMessage', text, 'ok');
+        loadAdmin();
+        loadStaff();
+      }, function (e) {
+        setMsg('itemMessage', e, 'err');
+      });
+    });
+  }
+
+  /* ---------- Admin: tukar PIN ---------- */
+  function changePin() {
+    var oldPin = $('oldPin').value;
+    var newPin = $('newPin').value;
+    var confirmPin = $('confirmPin').value;
+    if (!oldPin || !newPin) { setMsg('pinMessage', 'Isi PIN semasa dan PIN baharu.', 'err'); return; }
+    if (!/^\d{6,12}$/.test(newPin)) { setMsg('pinMessage', 'PIN baharu mestilah 6 hingga 12 digit.', 'err'); return; }
+    if (newPin !== confirmPin) { setMsg('pinMessage', 'PIN baharu dan pengesahan tidak sama.', 'err'); return; }
+    var btn = $('changePinBtn');
+    busy(btn, true, 'Menukar…');
+    call('changeAdminPin', [oldPin, newPin], function (text) {
+      busy(btn, false);
+      adminPin = newPin;
+      ['oldPin', 'newPin', 'confirmPin'].forEach(function (id) { $(id).value = ''; });
+      setMsg('pinMessage', text, 'ok');
+    }, function (e) {
+      busy(btn, false);
+      setMsg('pinMessage', e, 'err');
+    });
+  }
+  $('changePinBtn').addEventListener('click', changePin);
+
+  /* ---------- Mula ---------- */
+  $('todayLabel').textContent = new Date().toLocaleDateString('ms-MY', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  });
+  loadStaff();
+})();
+</script>
+</body>
+</html>
